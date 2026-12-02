@@ -81,7 +81,7 @@ Alternatively, run `uv run mkdocs serve`.
 
 ## Regenerating screenshots
 
-The images embedded in the user guide are automatically generated with key interface fields highlighted. 
+The README and user guide share screenshots generated from the running application.
 
 To regenerate all screenshots:
 
@@ -93,7 +93,7 @@ This script:
 1. Provisions a temporary, clean SQLite database.
 2. Boots up local backend and frontend servers on unused ports.
 3. Seeds realistic mock compliance and host datasets.
-4. Uses Playwright to navigate, highlight target elements, and write images to `docs/images/`.
+4. Uses Playwright to capture the pages and write images to `docs/images/`.
 5. Updates `docs/images/.screenshot-version` and `README.md` image URLs so previews pick up fresh PNGs.
 6. Tears down all server processes cleanly.
 
