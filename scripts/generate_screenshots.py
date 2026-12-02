@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Automated screenshot generator for Oracle License Manager documentation.
 
-Runs FastAPI, React (Vite), seeds data, highlights elements, and captures screenshots.
+Runs FastAPI, React (Vite), seeds data, and captures screenshots.
 """
 
 from __future__ import annotations
@@ -422,57 +422,8 @@ def seed_data(api_base_url: str):
     return csi1_id, h1_id
 
 
-def inject_highlight_helper(page):
-    """Inject javascript helper for UI element highlighting."""
-    page.evaluate("""() => {
-        window.highlightElement = (selector, label, color = "#f59e0b") => {
-            let el;
-            if (selector.includes(":has-text(")) {
-                const parts = selector.split(":has-text(");
-                const tag = parts[0] || "*";
-                const text = parts[1].replace(/^["']/, "").replace(/["']\\)$/, "");
-                const matches = Array.from(document.querySelectorAll(tag)).filter(
-                    (candidate) => candidate.textContent.includes(text),
-                );
-                el = matches.sort(
-                    (left, right) => left.textContent.length - right.textContent.length,
-                )[0];
-            } else {
-                el = document.querySelector(selector);
-            }
-            if (!el) {
-                console.error("Element not found: " + selector);
-                return;
-            }
-            el.style.outline = "3px solid " + color;
-            el.style.outlineOffset = "3px";
-            el.style.position = "relative";
-            
-            if (label) {
-                const badge = document.createElement("div");
-                badge.innerText = label;
-                badge.style.position = "fixed";
-                badge.style.backgroundColor = color;
-                badge.style.color = "white";
-                badge.style.padding = "2px 6px";
-                badge.style.borderRadius = "4px";
-                badge.style.fontSize = "11px";
-                badge.style.fontWeight = "bold";
-                badge.style.zIndex = "10000";
-                badge.style.fontFamily = "system-ui, sans-serif";
-                badge.style.boxShadow = "0 2px 4px rgba(0,0,0,0.2)";
-                
-                const rect = el.getBoundingClientRect();
-                badge.style.left = rect.left + "px";
-                badge.style.top = Math.max(8, rect.top - 20) + "px";
-                document.body.appendChild(badge);
-            }
-        };
-    }""")
-
-
 def capture_screenshots(frontend_url: str, csi_id: str, host_id: str, output_dir: Path):
-    """Use Playwright to take screenshots of each page with elements highlighted."""
+    """Use Playwright to take screenshots of each page."""
     from playwright.sync_api import sync_playwright
 
     print(f"Launching browser to capture screenshots from {frontend_url}...")
@@ -493,21 +444,6 @@ def capture_screenshots(frontend_url: str, csi_id: str, host_id: str, output_dir
         page.wait_for_selector("table tbody tr")
         # Let's wait a moment for react animations
         page.wait_for_timeout(1000)
-        inject_highlight_helper(page)
-
-        # Highlight compliance alert
-        page.evaluate(
-            'window.highlightElement(\'*:has-text("under-licensed")\', "Compliance Warning")'
-        )
-        # Highlight Shortfall cell in the compliance table for DB Enterprise Edition (first row)
-        page.evaluate(
-            "window.highlightElement('table tbody tr:nth-child(1) td:nth-child(6)', 'Shortfall / Surplus Balance')"
-        )
-        # Highlight "Shortfalls only" toggle
-        page.evaluate(
-            "window.highlightElement('button:has-text(\"Shortfalls only\")', 'Filter Control')"
-        )
-
         page.screenshot(path=str(output_dir / "dashboard.png"))
 
         # 2. Agreements List
@@ -515,17 +451,6 @@ def capture_screenshots(frontend_url: str, csi_id: str, host_id: str, output_dir
         page.goto(f"{frontend_url}/agreements")
         page.wait_for_selector("table tbody tr")
         page.wait_for_timeout(1000)
-        inject_highlight_helper(page)
-
-        # Highlight CSI creation form card
-        page.evaluate(
-            'window.highlightElement(\'h3:has-text("New agreement")\', "New CSI Contract Creation")'
-        )
-        # Highlight first agreement entitlements cell
-        page.evaluate(
-            "window.highlightElement('table tbody tr:nth-child(1) td:nth-child(3)', 'Entitlements List (Wrapped)')"
-        )
-
         page.screenshot(path=str(output_dir / "agreements.png"))
 
         # 3. Agreement Detail
@@ -533,19 +458,6 @@ def capture_screenshots(frontend_url: str, csi_id: str, host_id: str, output_dir
         page.goto(f"{frontend_url}/agreements/{csi_id}")
         page.wait_for_selector("table tbody tr")
         page.wait_for_timeout(1000)
-        inject_highlight_helper(page)
-
-        # Highlight details metadata card
-        page.evaluate(
-            "window.highlightElement('h2.text-2xl', \"CSI Metadata & Status\")"
-        )
-        # Highlight Add product card
-        page.evaluate(
-            'window.highlightElement(\'h3:has-text("Add product entitlement")\', "Add Product Entitlement Form")'
-        )
-        # Highlight entitlements table
-        page.evaluate("window.highlightElement('table', 'Entitlements Database')")
-
         page.screenshot(path=str(output_dir / "agreement_detail.png"))
 
         # 4. Hosts List
@@ -553,17 +465,6 @@ def capture_screenshots(frontend_url: str, csi_id: str, host_id: str, output_dir
         page.goto(f"{frontend_url}/hosts")
         page.wait_for_selector("table tbody tr")
         page.wait_for_timeout(1000)
-        inject_highlight_helper(page)
-
-        # Highlight host creation form card
-        page.evaluate(
-            'window.highlightElement(\'h3:has-text("New host")\', "New Host Server Creation")'
-        )
-        # Highlight host compliance button
-        page.evaluate(
-            "window.highlightElement('table tbody tr:nth-child(1) td:nth-child(5) button', 'Compliance Calculator Detail Trigger')"
-        )
-
         page.screenshot(path=str(output_dir / "hosts.png"))
 
         # 5. Host Detail
@@ -571,17 +472,6 @@ def capture_screenshots(frontend_url: str, csi_id: str, host_id: str, output_dir
         page.goto(f"{frontend_url}/hosts/{host_id}")
         page.wait_for_selector('h3:has-text("CPU profile")')
         page.wait_for_timeout(1000)
-        inject_highlight_helper(page)
-
-        # Highlight CPU profile card
-        page.evaluate(
-            'window.highlightElement(\'h3:has-text("CPU profile")\', "Host CPU Core Inventory")'
-        )
-        # Highlight product assignments card
-        page.evaluate(
-            'window.highlightElement(\'h3:has-text("Assigned products")\', "Product Entitlements Pool Assignment")'
-        )
-
         page.screenshot(path=str(output_dir / "host_detail.png"))
 
         # 6. Reports Page
@@ -589,13 +479,6 @@ def capture_screenshots(frontend_url: str, csi_id: str, host_id: str, output_dir
         page.goto(f"{frontend_url}/reports")
         page.wait_for_selector("button:has-text('Export PDF')")
         page.wait_for_timeout(1000)
-        inject_highlight_helper(page)
-
-        # Highlight export buttons
-        page.evaluate(
-            'window.highlightElement(\'button:has-text("Export PDF")\', "Compliance Export Controls")'
-        )
-
         page.screenshot(path=str(output_dir / "reports.png"))
 
         browser.close()
